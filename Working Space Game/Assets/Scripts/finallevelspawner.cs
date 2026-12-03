@@ -1,98 +1,107 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
+using System.Collections.Generic;
 
 public class finallevelspawner : MonoBehaviour
 {
-    [Header("Spawn Menu / Prefabs")]
-    [Tooltip("Drag and drop your object prefabs here in the Inspector menu.")]
-    public GameObject[] objectPrefabs;
+    [Header("References")]
+    [Tooltip("Drag your Player transform here. If left empty, it will auto-find by 'Player' tag.")]
+    public Transform playerTransform;
+    [Tooltip("List of obstacle prefabs to randomly choose from. (Make sure ObstacleCollisionHandler is attached to these prefabs!)")]
+    public List<GameObject> obstaclePrefabs = new List<GameObject>();
 
-    [Header("Spawn Settings")]
-    [Tooltip("Maximum number of objects allowed at the same time.")]
-    public int maxObjects = 3;
-
-    [Tooltip("Distance in front of the player where objects will spawn.")]
-    public float spawnDistanceAhead = 20f;
-
-    [Header("Despawn Settings")]
-    [Tooltip("Assign your Player's Transform here in the Inspector.")]
-    public Transform player;
-
-    [Tooltip("Distance behind the player at which objects will despawn.")]
+    [Header("Spawn & Despawn Settings")]
+    [Tooltip("Number of obstacles pre-spawned and maintained ahead of the player.")]
+    public int poolSize = 10;
+    [Tooltip("Distance ahead of the player where spawning begins.")]
+    public float spawnDistanceAhead = 25f;
+    [Tooltip("Distance between each obstacle in the row.")]
+    public float spacingBetween = 6f;
+    [Tooltip("The fixed X position (the 'row' line) where obstacles will spawn.")]
+    public float rowXPosition = 0f;
+    [Tooltip("Distance behind the player (or how far the player is in front) before an obstacle despawns.")]
     public float despawnDistanceBehind = 40f;
 
-    [Header("X and Y Axis Parameters (Offsets relative to player view)")]
-    [Tooltip("Minimum horizontal offset (Left/Right) from the spawn point.")]
-    public float minX = -15f;
-    [Tooltip("Maximum horizontal offset (Left/Right) from the spawn point.")]
-    public float maxX = 15f;
-    [Tooltip("Minimum vertical offset (Up/Down) from the spawn point.")]
-    public float minY = 0f;
-    [Tooltip("Maximum vertical offset (Up/Down) from the spawn point.")]
-    public float maxY = 15f;
+    [Header("Height Constraints")]
+    [Tooltip("The maximum high point an obstacle can spawn at.")]
+    public float maxHeight = 6f;
+    [Tooltip("The maximum low point (minimum Y coordinate) an obstacle can drop to.")]
+    public float minLowestPoint = 1f;
 
-    // Tracks currently spawned objects to enforce the limit
-    private List<GameObject> activeObjects = new List<GameObject>();
+    private Queue<GameObject> activeObstacles = new Queue<GameObject>();
+    private float nextSpawnZ;
 
-    void Update()
+    void Start()
     {
-        // Clean up any references to objects that were destroyed or deleted
-        activeObjects.RemoveAll(obj => obj == null);
-
-        // If the player transform is assigned, handle tracking and despawning
-        if (player != null)
+        if (playerTransform == null)
         {
-            // Check if any active object is 40 units BEHIND the player
-            for (int i = activeObjects.Count - 1; i >= 0; i--)
+            GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
+            if (playerObj != null)
             {
-                if (activeObjects[i] != null)
-                {
-                    Vector3 toObject = activeObjects[i].transform.position - player.position;
-
-                    // The dot product with player.forward tells us how far ahead (+) or behind (-) the object is
-                    float forwardDistance = Vector3.Dot(player.forward, toObject);
-
-                    // If it's behind the player by 40 units or more (negative value <= -40)
-                    if (forwardDistance <= -despawnDistanceBehind)
-                    {
-                        Destroy(activeObjects[i]);
-                        activeObjects.RemoveAt(i);
-                    }
-                }
+                playerTransform = playerObj.transform;
+            }
+            else
+            {
+                Debug.LogError("finallevelspawner: Player transform not found! Please assign it or tag your player as 'Player'.");
+                return;
             }
         }
 
-        // Spawn a new object only if we are below the limit of 3 and player is assigned
-        if (activeObjects.Count < maxObjects && player != null)
+        if (obstaclePrefabs == null || obstaclePrefabs.Count == 0)
         {
-            yield new WaitForSeconds(despawnDistanceBehind);
-            SpawnRandomObject();
-        }
-    }
-
-    void SpawnRandomObject()
-    {
-        if (objectPrefabs == null || objectPrefabs.Length == 0 || player == null)
-        {
+            Debug.LogError("finallevelspawner: No obstacle prefabs assigned in the list!");
             return;
         }
 
-        // 1. Pick a random prefab from the array
-        GameObject selectedPrefab = objectPrefabs[Random.Range(0, objectPrefabs.Length)];
+        nextSpawnZ = playerTransform.position.z + spawnDistanceAhead;
 
-        // 2. Generate random X and Y offsets within your parameters
-        float randomX = Random.Range(minX, maxX);
-        float randomY = Random.Range(minY, maxY);
+        for (int i = 0; i < poolSize; i++)
+        {
+            SpawnObstacle();
+        }
+    }
 
-        // 3. Calculate position: 20 units ahead of player, adjusted by player's right/up vectors for X & Y offsets
-        Vector3 spawnPosition = player.position
-                              + (player.forward * spawnDistanceAhead)
-                              + (player.right * randomX)
-                              + (player.up * randomY);
+    void Update()
+    {
+        if (playerTransform == null || obstaclePrefabs.Count == 0) return;
 
-        // 4. Instantiate the object and add it to our tracking list
-        GameObject spawnedObj = Instantiate(selectedPrefab, spawnPosition, new Quaternion(-0.706983387f, 0, 0, 0.70723021f));
-        activeObjects.Add(spawnedObj);
+        // Spawn a new obstacle ahead if needed
+        if (playerTransform.position.z + spawnDistanceAhead > nextSpawnZ - spacingBetween)
+        {
+            SpawnObstacle();
+        }
+
+        // Despawn obstacles that are 40 units behind the player
+        if (activeObstacles.Count > 0)
+        {
+            GameObject oldestObstacle = activeObstacles.Peek();
+
+            if (oldestObstacle != null)
+            {
+                if (playerTransform.position.z > oldestObstacle.transform.position.z + despawnDistanceBehind)
+                {
+                    activeObstacles.Dequeue();
+                    Destroy(oldestObstacle);
+                }
+            }
+            else
+            {
+                activeObstacles.Dequeue();
+            }
+        }
+    }
+
+    void SpawnObstacle()
+    {
+        float randomY = Random.Range(minLowestPoint, maxHeight);
+        Vector3 spawnPosition = new Vector3(rowXPosition, randomY, nextSpawnZ);
+
+        int randomIndex = Random.Range(0, obstaclePrefabs.Count);
+        GameObject selectedPrefab = obstaclePrefabs[randomIndex];
+
+        // Instantiate prefab (which should already have the ObstacleCollisionHandler and a Collider attached)
+        GameObject obstacle = Instantiate(selectedPrefab, spawnPosition, Quaternion.identity);
+
+        activeObstacles.Enqueue(obstacle);
+        nextSpawnZ += spacingBetween;
     }
 }
