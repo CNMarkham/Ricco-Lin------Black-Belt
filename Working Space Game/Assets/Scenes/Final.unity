@@ -676,7 +676,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 68127ee046f669841b6f4a21dcab16fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  objectPrefabs:
+  playerTransform: {fileID: 535941716}
+  obstaclePrefabs:
   - {fileID: 6787218142437652081, guid: 41f6e679f5d79f64cbfa069a01d3ccdd, type: 3}
   - {fileID: 5779986403977012554, guid: bf4a9f005143ede43b36b89909d1d54a, type: 3}
   - {fileID: 6554194055728754228, guid: ae878b0ca4b326d4dbf7738cb5cc2c7c, type: 3}
@@ -687,14 +688,13 @@ MonoBehaviour:
   - {fileID: 5102392251857069142, guid: 7c1ce5eb6dcd0084a92e591bcbaaa35c, type: 3}
   - {fileID: 5193500255733897579, guid: 99e62e0b6f3d68d4081c5a35a85f2b7f, type: 3}
   - {fileID: 2338620309383469990, guid: d970217c867cb964b82709bec72ed3cb, type: 3}
-  maxObjects: 3
+  poolSize: 10
   spawnDistanceAhead: 20
-  player: {fileID: 535941716}
+  spacingBetween: 100
+  rowXPosition: 0
   despawnDistanceBehind: 40
-  minX: -15
-  maxX: 15
-  minY: -15
-  maxY: 15
+  maxHeight: 6
+  minLowestPoint: 1
 --- !u!1001 &1630504963
 PrefabInstance:
   m_ObjectHideFlags: 0
