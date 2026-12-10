@@ -468,6 +468,24 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!1 &433243795 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 9117302175566571480, guid: f6f5940675e241b49844d99c36771ab9, type: 3}
+  m_PrefabInstance: {fileID: 1630504963}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &433243799
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 433243795}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9747852447564fd4f8365fd0ef5c8c6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  rotationSpeed: 2700
 --- !u!1 &535941708 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 6537905921160955057, guid: f6f5940675e241b49844d99c36771ab9, type: 3}
@@ -689,11 +707,17 @@ MonoBehaviour:
   - {fileID: 5193500255733897579, guid: 99e62e0b6f3d68d4081c5a35a85f2b7f, type: 3}
   - {fileID: 2338620309383469990, guid: d970217c867cb964b82709bec72ed3cb, type: 3}
   poolSize: 10
-  spawnDistanceAhead: 20
+  spawnDistanceAhead: 100
   spacingBetween: 100
   rowXPosition: 0
+  laneSpacing: 3
+  useCustomOffsets: 1
+  customLaneOffsets:
+  - 50
+  - 0
+  - -50
   despawnDistanceBehind: 40
-  maxHeight: 6
+  maxHeight: 15
   minLowestPoint: 1
 --- !u!1001 &1630504963
 PrefabInstance:
@@ -747,6 +771,10 @@ PrefabInstance:
       propertyPath: m_LocalPosition.z
       value: -4.45
       objectReference: {fileID: 0}
+    - target: {fileID: 4783703771588195015, guid: f6f5940675e241b49844d99c36771ab9, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 613738906154463512, guid: e124f1b6cdd248a4ebcbc28903dddc40, type: 3}
     - target: {fileID: 5474341207496781455, guid: f6f5940675e241b49844d99c36771ab9, type: 3}
       propertyPath: m_LocalScale.x
       value: 4
@@ -819,6 +847,10 @@ PrefabInstance:
       propertyPath: resourceBar
       value: 
       objectReference: {fileID: 0}
+    - target: {fileID: 8488435003426536802, guid: f6f5940675e241b49844d99c36771ab9, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 3.7432246
+      objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 7837406463108182879, guid: f6f5940675e241b49844d99c36771ab9, type: 3}
     - {fileID: 313445568514142389, guid: f6f5940675e241b49844d99c36771ab9, type: 3}
@@ -842,6 +874,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6537905921160955057, guid: f6f5940675e241b49844d99c36771ab9, type: 3}
       insertIndex: -1
       addedObject: {fileID: 535941709}
+    - targetCorrespondingSourceObject: {fileID: 9117302175566571480, guid: f6f5940675e241b49844d99c36771ab9, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 433243799}
   m_SourcePrefab: {fileID: 100100000, guid: f6f5940675e241b49844d99c36771ab9, type: 3}
 --- !u!1 &1889428263
 GameObject:
