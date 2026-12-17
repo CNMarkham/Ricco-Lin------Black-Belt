@@ -719,6 +719,15 @@ MonoBehaviour:
   despawnDistanceBehind: 40
   maxHeight: 15
   minLowestPoint: 1
+  checkpointPrefab: {fileID: 0}
+  minRowsBetweenCheckpoints: 4
+  maxRowsBetweenCheckpoints: 7
+  checkpointYOffset: 0
+  checkpointRotationEuler: {x: 0, y: 0, z: 0}
+  movePlayerForward: 1
+  playerMoveSpeed: 10
+  speedIncreasePerCheckpoint: 0.5
+  maxPlayerMoveSpeed: 0
 --- !u!1001 &1630504963
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -37,9 +37,37 @@ public class finallevelspawner : MonoBehaviour
     [Tooltip("The maximum low point (minimum Y coordinate) an obstacle can drop to.")]
     public float minLowestPoint = 1f;
 
+    [Header("Checkpoint Settings")]
+    [Tooltip("Prefab to spawn as a checkpoint every 4-7 rows. Ensure it has a Collider with Is Trigger enabled.")]
+    public GameObject checkpointPrefab;
+    [Tooltip("Minimum number of rows between checkpoints (inclusive).")]
+    [Min(1)]
+    public int minRowsBetweenCheckpoints = 4;
+    [Tooltip("Maximum number of rows between checkpoints (inclusive).")]
+    [Min(1)]
+    public int maxRowsBetweenCheckpoints = 7;
+    [Tooltip("Y position where the checkpoint spawns.")]
+    public float checkpointYOffset = 0f;
+    [Tooltip("Euler rotation applied to spawned checkpoints.")]
+    public Vector3 checkpointRotationEuler = Vector3.zero;
+
+    [Header("Player Speed Settings")]
+    [Tooltip("Move the player forward along world Z using playerMoveSpeed. Disable if another script moves the player.")]
+    public bool movePlayerForward = true;
+    [Tooltip("Starting forward movement speed of the player.")]
+    public float playerMoveSpeed = 10f;
+    [Tooltip("How much player speed increases each time a checkpoint is hit.")]
+    public float speedIncreasePerCheckpoint = 0.5f;
+    [Tooltip("Optional max speed cap. Set to 0 or less for no cap.")]
+    public float maxPlayerMoveSpeed = 0f;
+
+    public float CurrentPlayerSpeed => playerMoveSpeed;
+
     private const int ObstaclesPerRow = 3;
     private Queue<GameObject> activeObstacles = new Queue<GameObject>();
     private float nextSpawnZ;
+    private int rowsSinceLastCheckpoint = 0;
+    private int nextCheckpointRowInterval;
 
     void Start()
     {
@@ -63,6 +91,7 @@ public class finallevelspawner : MonoBehaviour
             return;
         }
 
+        nextCheckpointRowInterval = GetRandomCheckpointInterval();
         nextSpawnZ = playerTransform.position.z + spawnDistanceAhead;
 
         for (int i = 0; i < poolSize; i++)
@@ -75,13 +104,18 @@ public class finallevelspawner : MonoBehaviour
     {
         if (playerTransform == null || obstaclePrefabs.Count == 0) return;
 
+        if (movePlayerForward)
+        {
+            playerTransform.Translate(Vector3.forward * playerMoveSpeed * Time.deltaTime, Space.World);
+        }
+
         // Spawn a new row ahead if needed
         if (playerTransform.position.z + spawnDistanceAhead > nextSpawnZ - spacingBetween)
         {
             SpawnObstacleRow();
         }
 
-        // Despawn obstacles that are behind the player
+        // Despawn obstacles/checkpoints that are behind the player
         while (activeObstacles.Count > 0)
         {
             GameObject oldestObstacle = activeObstacles.Peek();
@@ -104,6 +138,16 @@ public class finallevelspawner : MonoBehaviour
         }
     }
 
+    public void IncreasePlayerSpeed()
+    {
+        playerMoveSpeed += speedIncreasePerCheckpoint;
+
+        if (maxPlayerMoveSpeed > 0f && playerMoveSpeed > maxPlayerMoveSpeed)
+        {
+            playerMoveSpeed = maxPlayerMoveSpeed;
+        }
+    }
+
     private float GetLaneOffset(int index)
     {
         if (useCustomOffsets && customLaneOffsets != null && index < customLaneOffsets.Length)
@@ -112,6 +156,13 @@ public class finallevelspawner : MonoBehaviour
         }
 
         return (index - 1) * laneSpacing;
+    }
+
+    private int GetRandomCheckpointInterval()
+    {
+        int min = Mathf.Max(1, minRowsBetweenCheckpoints);
+        int max = Mathf.Max(min, maxRowsBetweenCheckpoints);
+        return Random.Range(min, max + 1);
     }
 
     void SpawnObstacleRow()
@@ -132,6 +183,26 @@ public class finallevelspawner : MonoBehaviour
             activeObstacles.Enqueue(obstacle);
         }
 
+        rowsSinceLastCheckpoint++;
+        if (checkpointPrefab != null && rowsSinceLastCheckpoint >= nextCheckpointRowInterval)
+        {
+            Vector3 checkpointPos = new Vector3(rowXPosition, checkpointYOffset, nextSpawnZ);
+            Quaternion checkpointRot = Quaternion.Euler(checkpointRotationEuler);
+            GameObject checkpoint = Instantiate(checkpointPrefab, checkpointPos, checkpointRot);
+
+            CheckpointTrigger trigger = checkpoint.GetComponent<CheckpointTrigger>();
+            if (trigger == null)
+            {
+                trigger = checkpoint.AddComponent<CheckpointTrigger>();
+            }
+            trigger.Initialize(this);
+
+            activeObstacles.Enqueue(checkpoint);
+
+            rowsSinceLastCheckpoint = 0;
+            nextCheckpointRowInterval = GetRandomCheckpointInterval();
+        }
+
         nextSpawnZ += spacingBetween;
     }
 
@@ -140,6 +211,41 @@ public class finallevelspawner : MonoBehaviour
         if (customLaneOffsets == null || customLaneOffsets.Length != ObstaclesPerRow)
         {
             System.Array.Resize(ref customLaneOffsets, ObstaclesPerRow);
+        }
+
+        if (minRowsBetweenCheckpoints < 1)
+        {
+            minRowsBetweenCheckpoints = 1;
+        }
+
+        if (maxRowsBetweenCheckpoints < minRowsBetweenCheckpoints)
+        {
+            maxRowsBetweenCheckpoints = minRowsBetweenCheckpoints;
+        }
+    }
+
+    private class CheckpointTrigger : MonoBehaviour
+    {
+        private finallevelspawner spawner;
+        private bool triggered = false;
+
+        public void Initialize(finallevelspawner owner)
+        {
+            spawner = owner;
+        }
+
+        private void OnTriggerEnter(Collider other)
+        {
+            if (triggered) return;
+
+            if (other.CompareTag("Player"))
+            {
+                triggered = true;
+                if (spawner != null)
+                {
+                    spawner.IncreasePlayerSpeed();
+                }
+            }
         }
     }
 }
